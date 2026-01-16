@@ -1,0 +1,14 @@
+[Desktop Entry]
+Version=2.0.0
+Type=Application
+Name=From scratch 图片批处理工具
+Name[en]=From scratch Image Processor
+Comment=批量处理图片：转换、压缩、调整尺寸、添加水印等
+Comment[en]=Batch process images: convert, compress, resize, watermark, etc.
+Exec=from-scratch-img
+Icon=from-scratch-img
+Terminal=false
+Categories=Graphics;Photography;Converter;
+Keywords=HEIC;HEIF;JPG;PNG;WebP;图片转换;Image Converter;processor;
+StartupNotify=true
+StartupWMClass=HEIC_Converter

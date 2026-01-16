@@ -1,0 +1,169 @@
+name: Build Debian Package (Recommended - All Arch)
+
+on:
+  push:
+    branches: [ main, master ]
+    tags:
+      - 'v*'
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+env:
+  PACKAGE_NAME: from-scratch-img
+
+jobs:
+  build-packages:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Native builds (fastest, most reliable)
+          - name: Ubuntu 20.04 amd64
+            runner: ubuntu-20.04
+            arch: amd64
+            docker: false
+          - name: Ubuntu 22.04 amd64
+            runner: ubuntu-22.04
+            arch: amd64
+            docker: false
+
+          # Cross-compile builds using Docker
+          - name: Ubuntu arm64
+            runner: ubuntu-22.04
+            arch: arm64
+            docker: true
+            image: arm64v8/debian:bullseye
+          - name: Ubuntu armhf
+            runner: ubuntu-22.04
+            arch: armhf
+            docker: true
+            image: arm32v7/debian:bullseye
+
+    runs-on: ${{ matrix.runner }}
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Set up QEMU (for Docker builds)
+      uses: docker/setup-qemu-action@v3
+      if: matrix.docker
+
+    - name: Set up Docker Buildx
+      uses: docker/setup-buildx-action@v3
+      if: matrix.docker
+
+    - name: Install build dependencies (native)
+      if: '!matrix.docker'
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y \
+          build-essential \
+          debhelper-compat \
+          devscripts \
+          dpkg-dev \
+          python3 \
+          python3-pip \
+          python3-dev \
+          python3-tk
+
+    - name: Build package (native)
+      if: '!matrix.docker'
+      run: |
+        dpkg-buildpackage -us -uc -b
+
+    - name: Build package (Docker cross-compile)
+      if: matrix.docker
+      run: |
+        docker run --rm \
+          --platform linux/${{ matrix.arch }} \
+          -v ${{ github.workspace }}:/build \
+          -w /build \
+          -e DEBIAN_FRONTEND=noninteractive \
+          ${{ matrix.image }} \
+          bash -c "
+            apt-get update && \
+            apt-get install -y \
+              build-essential \
+              debhelper-compat \
+              devscripts \
+              dpkg-dev \
+              python3 \
+              python3-pip \
+              python3-dev \
+              python3-tk && \
+            dpkg-buildpackage -us -uc -b -a${{ matrix.arch }} || \
+            dpkg-buildpackage -us -uc -b
+          "
+
+    - name: List build artifacts
+      run: |
+        echo "=== Build artifacts ==="
+        ls -lh ../*.deb ../*.buildinfo ../*.changes 2>/dev/null || echo "No artifacts found"
+
+    - name: Upload artifacts
+      uses: actions/upload-artifact@v4
+      with:
+        name: ${{ env.PACKAGE_NAME }}-${{ matrix.arch }}
+        path: |
+          ../*.deb
+          ../*.buildinfo
+          ../*.changes
+        retention-days: 90
+        if-no-files-found: warn
+
+    - name: Publish to Release
+      if: startsWith(github.ref, 'refs/tags/')
+      uses: softprops/action-gh-release@v1
+      with:
+        files: |
+          ../*.deb
+        draft: false
+        prerelease: false
+        fail_on_unmatched_files: false
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+    - name: Build Summary
+      if: always()
+      run: |
+        echo "### ${{ matrix.name }}" >> $GITHUB_STEP_SUMMARY
+        echo "" >> $GITHUB_STEP_SUMMARY
+        echo "- **Architecture**: ${{ matrix.arch }}" >> $GITHUB_STEP_SUMMARY
+        echo "- **Status**: ${{ job.status }}" >> $GITHUB_STEP_SUMMARY
+        echo "" >> $GITHUB_STEP_SUMMARY
+        echo "\`\`\`" >> $GITHUB_STEP_SUMMARY
+        ls -lh ../*.deb ../*.buildinfo 2>/dev/null || echo "No packages" >> $GITHUB_STEP_SUMMARY
+        echo "\`\`\`" >> $GITHUB_STEP_SUMMARY
+
+  merge-artifacts:
+    needs: build-packages
+    runs-on: ubuntu-22.04
+    if: always()
+
+    steps:
+    - name: Download all artifacts
+      uses: actions/download-artifact@v4
+      with:
+        path: all-packages
+
+    - name: List all packages
+      run: |
+        echo "=== All built packages ==="
+        find all-packages -name "*.deb" -exec ls -lh {} \;
+
+    - name: Upload combined artifacts
+      uses: actions/upload-artifact@v4
+      with:
+        name: all-architectures
+        path: all-packages/**/*.deb
+        retention-days: 90
+
+    - name: Create summary
+      run: |
+        echo "## Build Summary" >> $GITHUB_STEP_SUMMARY
+        echo "" >> $GITHUB_STEP_SUMMARY
+        echo "### Built Packages" >> $GITHUB_STEP_SUMMARY
+        echo "" >> $GITHUB_STEP_SUMMARY
+        find all-packages -name "*.deb" -exec basename {} \; | sort >> $GITHUB_STEP_SUMMARY

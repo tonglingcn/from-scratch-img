@@ -3,12 +3,14 @@
 # Uncomment this to turn on verbose mode.
 #export DH_VERBOSE=1
 
+export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+
 %:
-	dh $@ --with python3
+	dh $@
 
 override_dh_auto_build:
 	# 安装 Python 依赖
-	pip3 install --break-system-packages -r requirements.txt
+	pip3 install --break-system-packages --root-user-action=ignore -r requirements.txt
 
 override_dh_auto_install:
 	# 创建目录结构

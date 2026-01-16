@@ -2,14 +2,16 @@ Source: from-scratch-img
 Section: graphics
 Priority: optional
 Maintainer: kookboy <gfbbs@126.com>
-Build-Depends: debhelper (>= 9), python3, python3-pip
-Standards-Version: 4.5.0
+Build-Depends: debhelper-compat (= 13), python3, python3-pip
+Standards-Version: 4.6.2
+Homepage: https://github.com/tonglingcn/from-scratch-img
+Vcs-Browser: https://github.com/tonglingcn/from-scratch-img
+Vcs-Git: https://github.com/tonglingcn/from-scratch-img.git
 
 Package: from-scratch-img
-Architecture: amd64
+Architecture: any
 Depends: python3, python3-tk, libglib2.0-0, libsm6, libxrender1, libxext6, python3-pip
-Installed-Size: 15000
-Homepage: https://gitee.com/yngeek/heic
+Homepage: https://github.com/tonglingcn/from-scratch-img
 Description: From scratch 图片批处理工具 - 强大的图片批量处理软件
  一款专为 Deepin 25 设计的强大图片处理工具。支持 HEIC 转换、
  压缩、尺寸调整、元数据清理、重命名和水印添加。

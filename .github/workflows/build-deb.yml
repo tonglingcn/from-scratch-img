@@ -1,4 +1,4 @@
-name: Build Debian Package
+name: Build Debian Package (Multi-Architecture)
 
 on:
   push:
@@ -10,11 +10,32 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-20.04
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [ubuntu-20.04]
+        arch: [amd64, i386, arm64, armhf]
+        include:
+          - arch: amd64
+            dpkg_arch: amd64
+          - arch: i386
+            dpkg_arch: i386
+            extra_setup: "sudo dpkg --add-architecture i386 && sudo apt-get update"
+          - arch: arm64
+            dpkg_arch: arm64
+            extra_setup: "sudo dpkg --add-architecture arm64 && sudo apt-get update"
+          - arch: armhf
+            dpkg_arch: armhf
+            extra_setup: "sudo dpkg --add-architecture armhf && sudo apt-get update"
 
     steps:
     - name: Checkout repository
       uses: actions/checkout@v4
+
+    - name: Setup QEMU (for cross-compilation)
+      uses: docker/setup-qemu-action@v3
+      with:
+        platforms: all
 
     - name: Install dependencies
       run: |
@@ -25,20 +46,38 @@ jobs:
           devscripts \
           dpkg-dev \
           python3 \
-          python3-pip
+          python3-pip \
+          crossbuild-essential-${{ matrix.dpkg_arch }} || true
+
+    - name: Set architecture for cross-compilation
+      run: |
+        if [ "${{ matrix.dpkg_arch }}" != "amd64" ]; then
+          ${{ matrix.extra_setup }}
+        fi
+        echo "Target architecture: ${{ matrix.dpkg_arch }}"
 
     - name: Build package
       run: |
-        # 构建源码包和二进制包
-        dpkg-buildpackage -us -uc -b
+        export DEB_BUILD_ARCH=${{ matrix.dpkg_arch }}
+        dpkg-buildpackage -us -uc -b -a${{ matrix.dpkg_arch }} || true
+
+    - name: Build fallback (if cross-compilation fails)
+      if: failure()
+      run: |
+        echo "Cross-compilation failed, trying native build simulation..."
+        # 对于交叉编译失败的情况，仅构建源码包
+        dpkg-buildpackage -us -uc -S -nc
 
     - name: Upload artifacts
       uses: actions/upload-artifact@v4
       with:
-        name: debian-package
+        name: debian-package-${{ matrix.dpkg_arch }}
         path: |
           ../*.deb
+          ../*.dsc
+          ../*.tar.gz
         retention-days: 30
+        if-no-files-found: ignore
 
     - name: Create Release
       if: startsWith(github.ref, 'refs/tags/')

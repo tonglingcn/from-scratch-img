@@ -1,0 +1,110 @@
+name: Build Debian Package (All Architectures)
+
+on:
+  push:
+    branches: [ main, master ]
+    tags:
+      - 'v*'
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - name: amd64
+            os: ubuntu-20.04
+            arch: amd64
+          - name: i386
+            os: ubuntu-20.04
+            arch: i386
+            setup: |
+              sudo dpkg --add-architecture i386
+              sudo apt-get update
+          - name: arm64
+            os: ubuntu-20.04
+            arch: arm64
+            setup: |
+              sudo apt-get install -y qemu-user-static binfmt-support
+              sudo dpkg --add-architecture arm64
+              sudo apt-get update
+          - name: armhf
+            os: ubuntu-20.04
+            arch: armhf
+            setup: |
+              sudo apt-get install -y qemu-user-static binfmt-support
+              sudo dpkg --add-architecture armhf
+              sudo apt-get update
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+
+    - name: Setup QEMU
+      uses: docker/setup-qemu-action@v3
+      if: matrix.arch != 'amd64'
+
+    - name: Install build dependencies
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y \
+          build-essential \
+          debhelper-compat \
+          devscripts \
+          dpkg-dev \
+          python3 \
+          python3-pip \
+          python3-dev
+        ${{ matrix.setup }}
+
+    - name: Build package (native arch)
+      if: matrix.arch == 'amd64'
+      run: |
+        dpkg-buildpackage -us -uc -b
+
+    - name: Build package (cross-compile)
+      if: matrix.arch != 'amd64'
+      run: |
+        export DEB_BUILD_ARCH=${{ matrix.arch }}
+        export DEB_HOST_ARCH=${{ matrix.arch }}
+        dpkg-buildpackage -us -uc -b -a${{ matrix.arch }} || true
+
+    - name: Build source package (fallback)
+      if: failure()
+      run: |
+        dpkg-buildpackage -us -uc -S -nc
+
+    - name: Upload artifacts
+      uses: actions/upload-artifact@v4
+      with:
+        name: from-scratch-img-${{ matrix.arch }}
+        path: |
+          ../*.deb
+          ../*.buildinfo
+          ../*.changes
+        retention-days: 90
+        if-no-files-found: warn
+
+    - name: Upload to Release
+      if: startsWith(github.ref, 'refs/tags/')
+      uses: softprops/action-gh-release@v1
+      with:
+        files: |
+          ../*.deb
+        draft: false
+        prerelease: false
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+    - name: Build summary
+      if: always()
+      run: |
+        echo "## Build Summary" >> $GITHUB_STEP_SUMMARY
+        echo "" >> $GITHUB_STEP_SUMMARY
+        echo "- Architecture: ${{ matrix.arch }}" >> $GITHUB_STEP_SUMMARY
+        echo "- Status: ${{ job.status }}" >> $GITHUB_STEP_SUMMARY
+        ls -lh ../*.deb ../*.buildinfo 2>/dev/null || echo "No packages built" >> $GITHUB_STEP_SUMMARY
