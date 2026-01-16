@@ -1,0 +1,10 @@
+from-scratch-img (3.0.1) stable; urgency=medium
+
+  * 初始发布版本
+  * 支持 HEIC/HEIF 转 JPG/PNG/WebP
+  * 智能压缩、尺寸调整、元数据清理
+  * 批量重命名、水印添加
+  * 现代化深色主题 UI
+  * 拖拽文件支持
+
+ -- kookboy <gfbbs@126.com>  Mon, 13 Jan 2026 20:00:00 +0800

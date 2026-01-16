@@ -1,0 +1,10 @@
+#!/bin/bash
+set -e
+
+case "$1" in
+    remove|upgrade|deconfigure)
+        # 不需要做任何特殊处理
+        ;;
+esac
+
+exit 0
