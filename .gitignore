@@ -41,6 +41,8 @@ heic-converter_2.0.0/
 *.changes
 debian/files
 *.upload
+debian/.debhelper/
+debian/debhelper-build-stamp
 
 # 日志
 *.log
@@ -50,3 +52,18 @@ logs/
 *.tmp
 *.temp
 .DS_Store
+
+# 临时文档文件（不会上传到 GitHub）
+AUTH_FIX.md
+GIT_READY.md
+PUSH_GUIDE.md
+PUSH_SUMMARY.md
+PUSH_TO_GITHUB.md
+PUSH_TONGLINGCN.md
+QUICK_SETUP.md
+GITHUB_ACTIONS_FIX.md
+DEBIAN_FIX.md
+MULTI_ARCH_BUILD.md
+MULTI_ARCH_SUMMARY.md
+QUICK_MULTIARCH.md
+
