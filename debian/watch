@@ -1,0 +1,2 @@
+version=4
+https://gitee.com/yngeek/heic/tags .*/v?(\d[\d.]*)\.tar\.gz

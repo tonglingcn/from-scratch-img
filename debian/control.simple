@@ -1,0 +1,21 @@
+Package: from-scratch-img
+Version: 3.0.1
+Section: graphics
+Priority: optional
+Architecture: amd64
+Maintainer: kookboy <gfbbs@126.com>
+Depends: python3, python3-tk, libglib2.0-0, libsm6, libxrender1, libxext6
+Installed-Size: 0
+Description: From scratch 图片批处理工具 - 强大的图片批量处理软件
+ 一款专为 Deepin 25 设计的强大图片处理工具。支持 HEIC 转换、
+ 压缩、尺寸调整、元数据清理、重命名和水印添加。
+ .
+ 功能特性：
+  - 批量转换 HEIC/HEIF 为 JPG/PNG/WebP
+  - 智能压缩，支持多种预设级别
+  - 多种模式调整图片尺寸
+  - 清理 EXIF 元数据，保护隐私
+  - 批量重命名，支持自定义模式
+  - 添加文字或图片水印
+  - 现代化深色主题界面
+  - 支持拖拽文件
